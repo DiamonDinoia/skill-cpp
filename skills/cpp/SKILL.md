@@ -1,6 +1,6 @@
 ---
 name: cpp
-description: Use on any C++ task: write, review, refactor, modernize against the C++ Core Guidelines at the detected standard.
+description: "Use on any C++ task: write, review, refactor, modernize against the C++ Core Guidelines at the detected standard."
 license: MIT
 ---
 
