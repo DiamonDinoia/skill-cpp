@@ -14,16 +14,30 @@ check() { # name, command...
 # Every CLI answers its own --version before anything is gated on it.
 for c in claude codex gemini opencode; do check "$c --version: $($c --version 2>&1 | head -1)" "$c" --version; done
 
-# Skill format: agentskills.io name rule and the 1024-character description limit.
-check "frontmatter name/description" python3 - "$repo/skills/cpp/SKILL.md" <<'EOF'
-import re, sys
-text = open(sys.argv[1]).read()
-fm = text.split("---")[1]
-name = re.search(r"^name: (.+)$", fm, re.M).group(1).strip()
-desc = re.search(r"^description: (.+)$", fm, re.M).group(1).strip()
-assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) and len(name) <= 64 and name == "cpp", name
-assert 1 <= len(desc) <= 1024, len(desc)
-print(f"name={name} description={len(desc)} chars")
+# Skill format: every Markdown header parses as strict YAML, the agentskills.io name rule and
+# the 1024-character description limit. The mount has another owner, so git must trust it.
+git config --global --add safe.directory "$repo"
+check "frontmatter name/description" python3 - "$repo" <<'EOF'
+import re, subprocess, sys
+from pathlib import Path
+import yaml
+repo = Path(sys.argv[1])
+files = subprocess.check_output(["git", "-C", repo, "ls-files", "-z", "*.md"], text=True).split("\0")
+texts = {f: (repo / f).read_text() for f in files if f}
+headed = {f: t.split("\n---", 1)[0] for f, t in texts.items() if t.startswith("---\n")}
+skill = "skills/cpp/SKILL.md"
+assert skill in headed, f"no header in {skill}: {sorted(headed)}"
+for f, block in headed.items():
+    try:
+        fm = yaml.safe_load(block)
+    except yaml.YAMLError as error:
+        sys.exit(f"{f}: {error}")
+    desc = fm["description"]
+    assert isinstance(desc, str) and 1 <= len(desc) <= 1024, (f, desc)
+    if f == skill:
+        name = fm["name"]
+        assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) and len(name) <= 64 and name == "cpp", f"bad name {name!r}"
+    print(f"{f}: description={len(desc)} chars")
 EOF
 
 # Claude Code: plugin marketplace.

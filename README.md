@@ -82,7 +82,8 @@ it by name when a task matches its description, or on request: `/cpp`.
 ## Validation
 
 `test/run.sh` builds a container with each harness, installs the skill with each mechanism and
-checks that each harness finds it. A copy with an invalid skill name must fail on the name check.
+checks that each harness finds it. It also parses each tracked Markdown header as strict YAML.
+A copy with an invalid skill name and a copy with an unquoted description must each fail.
 
 ```sh
 test/run.sh   # podman, or: test/run.sh docker
