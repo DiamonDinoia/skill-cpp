@@ -25,14 +25,16 @@ control() { # what, sed script for SKILL.md, expected error
   cp -r "$root/." "$bad/"
   chmod -R a+rX "$tmp"  # mktemp -d is 0700: the container user must read the copy
   sed -i "$2" "$bad/skills/cpp/SKILL.md"
+  mkdir "$bad/commands" && touch "$bad/commands/cpp.md"
   if log=$(run "$bad" 2>&1); then echo "$log"; echo "control FAILED: the broken skill passed"; exit 1; fi
   echo "$log"
   # The failure must come from the planted defect, not from an unreadable mount.
   if ! grep -q '^FAIL frontmatter name/description' <<<"$log" || ! grep -qF "$3" <<<"$log" ||
+      ! grep -q '^FAIL no command hides a skill' <<<"$log" ||
       grep -qiE 'EACCES|permission denied' <<<"$log"; then
-    echo "control FAILED: the run failed, but not on $1"; exit 1
+    echo "control FAILED: the run failed, but not on $1 and the planted command"; exit 1
   fi
-  echo "control PASSED: $1 failed on: $3"
+  echo "control PASSED: $1 failed on: $3, and the planted command failed"
 }
 
 control "SKILL.md name 'CPP_bad'" 's/^name: cpp$/name: CPP_bad/' "bad name 'CPP_bad'"

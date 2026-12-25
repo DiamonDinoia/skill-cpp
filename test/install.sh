@@ -41,6 +41,8 @@ for f, block in headed.items():
 EOF
 
 # Claude Code: plugin marketplace.
+# Claude Code loads a command instead of the skill of the same name, and the skill text never arrives.
+check "no command hides a skill" test ! -e "$repo/commands"
 check "claude plugin validate --strict" claude plugin validate "$repo" --strict
 check "claude marketplace add" claude plugin marketplace add "$repo"
 check "claude plugin install" claude plugin install cpp@cpp --scope user
